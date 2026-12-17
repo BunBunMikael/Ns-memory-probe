@@ -1,34 +1,32 @@
 .SUFFIXES:
 
 ifeq ($(strip $(DEVKITPRO)),)
-$(error DEVKITPRO is not set. Install devkitPro and libnx.)
+$(error DEVKITPRO is not set. Install devkitPro.)
 endif
 
-include $(DEVKITPRO)/libnx/switch_rules
-
 TARGET := memory_probe
-BUILD := build
 SOURCES := source
+
+APP_TITLE := Switch Memory Probe
+APP_AUTHOR := Ns-memory-probe
+APP_VERSION := 1.0.0
+
 ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS := -g -Wall -O2 -ffunction-sections $(ARCH) -D__SWITCH__
-CFLAGS += $(shell $(DEVKITPRO)/bin/aarch64-none-elf-pkg-config --cflags libnx 2>/dev/null)
-LDFLAGS := -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $@).map
-LIBS := -lnx
+CFLAGS += -I$(DEVKITPRO)/libnx/include
+LDFLAGS := -specs=$(DEVKITPRO)/libnx/switch.specs $(ARCH) -Wl,--gc-sections
+LIBS := -L$(DEVKITPRO)/libnx/lib -lnx
+
+include $(DEVKITPRO)/libnx/switch_rules
 
 .PHONY: all clean
 all: $(TARGET).nro
 
-$(BUILD):
-	@mkdir -p $@
-
-$(TARGET).elf: $(wildcard $(SOURCES)/*.c) | $(BUILD)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(LIBS)
-
-$(TARGET).nacp:
-	$(NACPTOOL) --create "Switch Memory Probe" "OpenAI" "1.0.0" $@
+$(TARGET).elf: $(SOURCES)/main.c
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LIBS)
 
 $(TARGET).nro: $(TARGET).elf $(TARGET).nacp
-	$(ELF2NRO) $< $@ --nacp=$(CURDIR)/$(TARGET).nacp
+	elf2nro $< $@ --nacp=$(TARGET).nacp
 
 clean:
-	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).nro $(TARGET).nacp
+	rm -f $(TARGET).elf $(TARGET).nro $(TARGET).nacp $(TARGET).elf.map
