@@ -97,6 +97,10 @@ static void take_snapshot(const char *label)
 
 int main(int argc, char **argv)
 {
+    padConfigureInput(1, HidNpadStyleSet_NpadStandard);
+    PadState pad;
+    padInitializeDefault(&pad);
+
     consoleInit(NULL);
     mkdir(OUT_DIR, 0777);
     g_log = fopen(OUT_FILE, "w");
@@ -122,11 +126,11 @@ int main(int argc, char **argv)
     printf("Press + to exit.\n");
 
     while (appletMainLoop()) {
-        hidScanInput();
-        u64 keys = hidKeysDown(CONTROLLER_P1_AUTO);
-        if (keys & KEY_A)
+        padUpdate(&pad);
+        u64 keys = padGetButtonsDown(&pad);
+        if (keys & HidNpadButton_A)
             take_snapshot("MANUAL SNAPSHOT");
-        if (keys & KEY_PLUS)
+        if (keys & HidNpadButton_Plus)
             break;
         consoleUpdate(NULL);
     }
