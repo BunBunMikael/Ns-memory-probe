@@ -11,14 +11,10 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container: devkitpro/devkita64:latest
     steps:
       - uses: actions/checkout@v4
-      - uses: devkitPro/setup-devkitpro@v1
-        with:
-          devkitarm: false
-          devkita64: true
-          pacman-packages: 'switch-dev'
       - name: Build NRO
         run: make
       - name: Upload NRO
